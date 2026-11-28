@@ -35,21 +35,19 @@ a{color:inherit;text-decoration:none}
 .backdrop{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
   radial-gradient(1200px 700px at 80% -10%,#D7EEFD 0%,transparent 60%),
   linear-gradient(180deg,#F4F7FA 0%,var(--mist) 100%)}
-.blob{position:absolute;border-radius:50%;opacity:.75;will-change:transform;transform:translateZ(0)}
-.b1{width:56vmax;height:56vmax;left:-18vmax;top:-20vmax;background:radial-gradient(circle,#9FD6FA 0%,transparent 65%);animation:drift1 22s ease-in-out infinite}
-.b2{width:48vmax;height:48vmax;right:-16vmax;top:18vh;background:radial-gradient(circle,#CBD5E1 0%,transparent 65%);animation:drift2 26s ease-in-out infinite}
-.b3{width:40vmax;height:40vmax;left:20vw;bottom:-22vmax;background:radial-gradient(circle,#7CC8F8 0%,transparent 62%);animation:drift3 30s ease-in-out infinite;opacity:.55}
-@keyframes drift1{50%{transform:translate(12vw,10vh) scale(1.15)}}
-@keyframes drift2{50%{transform:translate(-14vw,8vh) scale(.9)}}
-@keyframes drift3{50%{transform:translate(10vw,-14vh) scale(1.2)}}
-.grid{position:absolute;inset:0;overflow:hidden;
-  mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 30%,transparent 80%);
-  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 30%,transparent 80%)}
-.grid::before{content:"";position:absolute;inset:-56px 0 0 -56px;background-image:
+/* all three color glows live in ONE layer that drifts as a whole (cheap for the GPU) */
+.aurora{position:absolute;inset:-15%;will-change:transform;animation:aurora 24s ease-in-out infinite alternate;background:
+  radial-gradient(36% 40% at 20% 18%,rgba(159,214,250,.85),transparent 70%),
+  radial-gradient(32% 36% at 84% 44%,rgba(203,213,225,.8),transparent 70%),
+  radial-gradient(30% 30% at 46% 92%,rgba(124,200,248,.5),transparent 70%)}
+@keyframes aurora{from{transform:translate3d(-4%,-3%,0) rotate(-3deg) scale(1)}to{transform:translate3d(4%,3%,0) rotate(4deg) scale(1.08)}}
+/* grid is static: painted once, never repainted */
+.grid{position:absolute;inset:0;background-image:
   linear-gradient(rgba(20,32,46,.045) 1px,transparent 1px),
   linear-gradient(90deg,rgba(20,32,46,.045) 1px,transparent 1px);
-  background-size:56px 56px;will-change:transform;animation:gridpan 40s linear infinite}
-@keyframes gridpan{to{transform:translate3d(56px,56px,0)}}
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 30%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 30%,transparent 80%)}
 #field{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .cursor-glow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;
   background:radial-gradient(circle,rgba(91,184,245,.22) 0%,transparent 60%);pointer-events:none;z-index:-1;
@@ -58,7 +56,7 @@ a{color:inherit;text-decoration:none}
 /* ---------- nav ---------- */
 .nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;width:min(1120px,calc(100% - 32px));
   display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 16px;
-  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:rgba(255,255,255,.94);
   border:1px solid var(--glass-line);border-radius:999px;box-shadow:0 10px 40px -18px rgba(20,60,100,.35);
   animation:dropin .9s var(--spring) both .1s}
 @keyframes dropin{from{transform:translate(-50%,-140%);opacity:0}}
@@ -121,9 +119,10 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 40px 80px -30px rgba(30,110,180,.55),inset 0 2px 0 #fff,inset 0 -20px 40px rgba(91,184,245,.18);
   display:grid;place-items:center;overflow:hidden;will-change:transform}
 @keyframes float{50%{transform:translateY(-16px) rotate(2deg)}}
-.card3d::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(91,184,245,.35) 85%,transparent 100%);animation:spin 5s linear infinite}
+.card3d::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(91,184,245,.28) 50%,transparent 65%);transform:translateX(-100%);will-change:transform;animation:sweep 4s ease-in-out infinite}
+@keyframes sweep{55%,100%{transform:translateX(100%)}}
 .card3d::after{content:"";position:absolute;inset:3px;border-radius:calc(32% - 3px);background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(236,246,254,.8))}
-.card3d svg{position:relative;z-index:1;width:62%;height:62%;transform:translateZ(60px);filter:drop-shadow(0 18px 22px rgba(46,155,230,.35))}
+.card3d svg{position:relative;z-index:1;width:62%;height:62%;transform:translateZ(60px)}
 .chip{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;font-weight:700;font-size:13.5px;
   background:rgba(255,255,255,.94);border:1px solid #fff;box-shadow:0 14px 30px -14px rgba(20,60,100,.45);
   will-change:transform;animation:float 5s ease-in-out infinite}
@@ -193,7 +192,9 @@ section.block{padding:120px 0 40px}
 
 /* discord */
 .discord{position:relative;border-radius:36px;padding:2px;overflow:hidden;isolation:isolate}
-.discord::before{content:"";position:absolute;inset:-60%;z-index:-1;will-change:transform;background:conic-gradient(from 0deg,var(--sky),#E6F4FD,var(--steel),#fff,var(--sky-deep),var(--sky));animation:spin 8s linear infinite}
+.discord{background:linear-gradient(120deg,var(--sky),#E6F4FD 30%,var(--steel) 55%,#fff 75%,var(--sky-deep))}
+.discord::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.95) 50%,transparent 70%);
+  transform:translateX(-100%);will-change:transform;animation:sweep 5s ease-in-out infinite}
 .discord-in{position:relative;border-radius:34px;padding:clamp(30px,6vw,72px);overflow:hidden;
   background:linear-gradient(140deg,#EAF6FE 0%,#F7F9FB 55%,#E9EEF3 100%);display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
 .discord h2{font-family:"Unbounded",sans-serif;font-weight:900;font-size:clamp(36px,6vw,72px);line-height:.95;letter-spacing:-.045em}
@@ -239,7 +240,7 @@ footer nav a:hover{color:var(--sky-deep)}
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div></div>
+<div class="backdrop" aria-hidden="true"><div class="aurora"></div><div class="grid"></div></div>
 <canvas id="field" aria-hidden="true"></canvas>
 <div class="cursor-glow" aria-hidden="true"></div>
 
@@ -401,7 +402,14 @@ footer nav a:hover{color:var(--sky-deep)}
 
   // Pause looping CSS animations in sections that are off screen
   const vis = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "100px" });
-  document.querySelectorAll(".stage, .marquee, .prod, .downloads, .discord").forEach(el => vis.observe(el));
+  document.querySelectorAll(".hero, .marquee, .prod, .downloads, .discord").forEach(el => vis.observe(el));
+
+  // While the page is scrolling, give the browser all the room it needs
+  let scrolling = false, st;
+  addEventListener("scroll", () => {
+    scrolling = true; clearTimeout(st);
+    st = setTimeout(() => { scrolling = false; }, 160);
+  }, { passive: true });
 
   if (reduce) return;
 
@@ -441,6 +449,7 @@ footer nav a:hover{color:var(--sky-deep)}
   let last = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (scrolling) return;              // dots hold still while scrolling, so scrolling stays smooth
     if (small && t - last < 33) return; // ~30fps on phones and low-power PCs
     last = t;
     ctx.clearRect(0, 0, W, H);
