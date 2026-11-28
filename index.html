@@ -145,7 +145,9 @@ section.block{padding:120px 0 40px}
 .head{display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:40px}
 .head h2{font-family:"Unbounded",sans-serif;font-weight:700;font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.035em}
 .head p{max-width:38ch;color:var(--ink-2);font-size:17px}
-.reveal{opacity:0;transform:translateY(40px) scale(.98);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+/* entrance: opacity + slide only (no scale, so nothing re-renders when it lands) */
+.reveal{opacity:0;transform:translate3d(0,28px,0);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal.prep{will-change:transform,opacity}
 .reveal.in{opacity:1;transform:none}
 /* animations outside the screen stop running */
 .off,.off *,.off::before,.off::after,.off *::before,.off *::after{animation-play-state:paused!important}
@@ -154,7 +156,7 @@ section.block{padding:120px 0 40px}
 .products{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}
 .prod{position:relative;border-radius:var(--r-lg);padding:30px;overflow:hidden;isolation:isolate;
   background:rgba(255,255,255,.8);border:1px solid var(--glass-line);
-  box-shadow:0 30px 60px -36px rgba(20,60,100,.45)}
+  box-shadow:0 18px 30px -22px rgba(20,60,100,.4)}
 .prod::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .4s;
   background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(91,184,245,.22),transparent 60%)}
 .prod:hover::before{opacity:1}
@@ -174,7 +176,7 @@ section.block{padding:120px 0 40px}
 .toaster{position:absolute;right:-30px;bottom:-40px;width:240px;opacity:.13;z-index:-1;transform:rotate(-14deg)}
 
 .prod.next{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:440px;
-  background:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 14px,rgba(238,241,245,.5) 14px 28px);border-style:dashed;border-color:#C9D3DE}
+  background:rgba(246,248,250,.85);border-style:dashed;border-color:#C9D3DE}
 .loader{display:flex;gap:6px;margin-bottom:24px}
 .loader i{width:14px;height:14px;border-radius:4px;background:var(--sky);animation:bounce 1.2s var(--ease) infinite}
 .loader i:nth-child(2){animation-delay:.15s;background:var(--sky-soft)}
@@ -184,7 +186,7 @@ section.block{padding:120px 0 40px}
 
 /* other / downloads */
 .downloads{border-radius:var(--r-lg);padding:56px 30px;text-align:center;background:rgba(255,255,255,.78);border:1px solid var(--glass-line);
-  box-shadow:0 30px 60px -40px rgba(20,60,100,.45)}
+  box-shadow:0 18px 30px -24px rgba(20,60,100,.4)}
 .empty-ico{width:84px;height:84px;margin:0 auto 22px;border-radius:24px;display:grid;place-items:center;background:var(--mist);border:1.5px dashed #BAC5D2;animation:float 5s ease-in-out infinite}
 .empty-ico svg{width:38px;height:38px;color:var(--steel)}
 .downloads h3{font-family:"Unbounded",sans-serif;font-weight:700;font-size:24px;letter-spacing:-.02em}
@@ -389,9 +391,22 @@ footer nav a:hover{color:var(--sky-deep)}
   const html = words.map(w => `<span>${w}<img src="favicon.svg" alt=""></span>`).join("");
   track.innerHTML = html + html;
 
-  // Scroll reveal
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
-  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+  // Scroll reveal, in two steps so nothing is drawn for the first time mid-animation:
+  // 1) ~half a screen early, prep the element so the browser renders it ahead of time
+  // 2) when it is actually on screen, play the entrance, then drop the prep
+  const reveals = document.querySelectorAll(".reveal");
+  const prep = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("prep"); prep.unobserve(e.target); }
+  }), { rootMargin: "0px 0px 60% 0px" });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target; io.unobserve(el);
+    requestAnimationFrame(() => {
+      el.classList.add("in");
+      el.addEventListener("transitionend", () => el.classList.remove("prep"), { once: true });
+    });
+  }), { threshold: .12 });
+  reveals.forEach(el => { prep.observe(el); io.observe(el); });
 
   // Spotlight on product cards
   document.querySelectorAll("[data-spot]").forEach(el => el.addEventListener("pointermove", e => {
@@ -402,7 +417,7 @@ footer nav a:hover{color:var(--sky-deep)}
 
   // Pause looping CSS animations in sections that are off screen
   const vis = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "100px" });
-  document.querySelectorAll(".hero, .marquee, .prod, .downloads, .discord").forEach(el => vis.observe(el));
+  document.querySelectorAll(".hero, .marquee").forEach(el => vis.observe(el));
 
   // While the page is scrolling, give the browser all the room it needs
   let scrolling = false, st;
